@@ -6,6 +6,7 @@ import {
   Cpu,
   History,
   LayoutDashboard,
+  LayoutGrid,
   MapPin,
   Megaphone,
   QrCode,
@@ -41,6 +42,7 @@ export function CitizenLayout() {
 
   const navItems = [
     { to: '/', label: 'Explore', icon: Compass, end: true },
+    { to: '/live', label: 'Live', icon: LayoutGrid, end: false },
     { to: '/session', label: 'Session', icon: Car, end: false },
     { to: '/scan', label: 'Scan QR', icon: QrCode, end: false },
     { to: '/settings', label: 'Settings', icon: Settings, end: false },
@@ -113,7 +115,7 @@ export function CitizenLayout() {
         aria-label="Citizen navigation"
         className="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#D5E1DE] pb-safe"
       >
-        <div className="max-w-5xl mx-auto grid grid-cols-4">
+        <div className="max-w-5xl mx-auto grid grid-cols-5">
           {navItems.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
@@ -143,6 +145,7 @@ export function AuthorityLayout() {
 
   const links = [
     { to: '/authority', label: 'Overview', icon: LayoutDashboard, end: true },
+    { to: '/authority/live', label: 'Live Parking', icon: LayoutGrid, end: false },
     { to: '/authority/zones', label: 'Parking Zones', icon: MapPin, end: false },
     { to: '/authority/observations', label: 'Observations', icon: ClipboardList, end: false },
     { to: '/authority/analytics', label: 'Analytics', icon: BarChart3, end: false },

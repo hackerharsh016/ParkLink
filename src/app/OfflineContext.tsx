@@ -95,7 +95,10 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         { event: '*', schema: 'public', table: 'zone_state' },
         () => {
           void queryClient.invalidateQueries({ queryKey: ['eligibleZones'] });
+          void queryClient.invalidateQueries({ queryKey: ['liveZoneStates'] });
+          void queryClient.invalidateQueries({ queryKey: ['publicActiveCounts'] });
           void queryClient.invalidateQueries({ queryKey: ['authorityZones'] });
+          void queryClient.invalidateQueries({ queryKey: ['authoritySessions'] });
           void queryClient.invalidateQueries({ queryKey: ['authorityAnalytics'] });
         }
       )

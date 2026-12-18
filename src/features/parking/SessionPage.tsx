@@ -112,6 +112,8 @@ export function SessionPage() {
         void queryClient.invalidateQueries({ queryKey: ['activeSession'] });
         void queryClient.invalidateQueries({ queryKey: ['sessionHistory'] });
         void queryClient.invalidateQueries({ queryKey: ['eligibleZones'] });
+        void queryClient.invalidateQueries({ queryKey: ['liveZoneStates'] });
+        void queryClient.invalidateQueries({ queryKey: ['publicActiveCounts'] });
         if (widgetLeaveRequested) {
           searchParams.delete('widgetAction');
           setSearchParams(searchParams, { replace: true });

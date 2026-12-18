@@ -113,6 +113,62 @@ export async function fetchEligibleZones(params: {
   return ((data ?? []) as EligibleZone[]) ?? [];
 }
 
+export interface PublicZoneStateRow {
+  zone_id: string;
+  vehicle_type: VehicleType;
+  authorized_capacity: number | null;
+  estimated_count: number | null;
+  baseline_count: number | null;
+  baseline_observed_at: string | null;
+  arrivals_after_baseline: number;
+  departures_after_baseline: number;
+  confidence_label: string;
+  conflict_flag: boolean;
+  conflict_reason: string | null;
+  version: number;
+  updated_at: string;
+}
+
+/** Public aggregate zone_state read (allowed by RLS for published approved zones; zero PII). */
+export async function fetchPublicZoneStates(
+  vehicleType: VehicleType
+): Promise<PublicZoneStateRow[]> {
+  const sb = requireSupabase();
+  const { data, error } = await sb
+    .from('zone_state')
+    .select(
+      'zone_id, vehicle_type, authorized_capacity, estimated_count, baseline_count, baseline_observed_at, arrivals_after_baseline, departures_after_baseline, confidence_label, conflict_flag, conflict_reason, version, updated_at'
+    )
+    .eq('vehicle_type', vehicleType);
+  if (error) throw error;
+  return (data ?? []) as PublicZoneStateRow[];
+}
+
+export interface ZoneActiveCountRow {
+  zoneId: string;
+  activeCount: number;
+}
+
+/**
+ * Privacy-safe aggregate count of active confirmed app sessions per eligible zone.
+ * Returns zero PII (no user/session/vehicle IDs or positions).
+ * Returns [] gracefully if migration 0007 has not been applied yet.
+ */
+export async function fetchPublicActiveSessionCounts(
+  vehicleType: VehicleType
+): Promise<ZoneActiveCountRow[]> {
+  try {
+    const sb = requireSupabase();
+    const { data, error } = await sb.rpc('get_zone_active_session_counts', {
+      p_vehicle_type: vehicleType,
+    });
+    if (error) return [];
+    return (data ?? []) as ZoneActiveCountRow[];
+  } catch {
+    return [];
+  }
+}
+
 export async function fetchActiveNotices(): Promise<Notice[]> {
   const sb = requireSupabase();
   const { data, error } = await sb

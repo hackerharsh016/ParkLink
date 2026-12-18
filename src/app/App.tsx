@@ -21,6 +21,7 @@ import { AuthorityAnalyticsPage } from '@/features/authority/AnalyticsPage';
 import { AuthorityNoticesPage } from '@/features/authority/NoticesPage';
 import { AuthorityAuditPage } from '@/features/authority/AuditPage';
 import { IotDemoPage } from '@/features/iot-demo/IotDemoPage';
+import { LiveParkingPage } from '@/features/live-parking/LiveParkingPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -47,6 +48,7 @@ export function App() {
                   <Route element={<CitizenLayout />}>
                     <Route path="/" element={<ExplorePage />} />
                     <Route path="/search" element={<ExplorePage />} />
+                    <Route path="/live" element={<LiveParkingPage mode="citizen" />} />
                     <Route path="/zone/:id" element={<ZoneDetailPage />} />
                     <Route path="/session" element={<SessionPage />} />
                     <Route path="/history" element={<SessionPage />} />
@@ -61,6 +63,7 @@ export function App() {
                   <Route element={<RequireAuthority />}>
                     <Route path="/authority" element={<AuthorityLayout />}>
                       <Route index element={<AuthorityOverviewPage />} />
+                      <Route path="live" element={<LiveParkingPage mode="authority" />} />
                       <Route path="zones" element={<AuthorityZonesPage />} />
                       <Route path="observations" element={<AuthorityObservationsPage />} />
                       <Route path="analytics" element={<AuthorityAnalyticsPage />} />

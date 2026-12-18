@@ -204,6 +204,8 @@ export function ExplorePage() {
         });
         void queryClient.invalidateQueries({ queryKey: ['activeSession'] });
         void queryClient.invalidateQueries({ queryKey: ['eligibleZones'] });
+        void queryClient.invalidateQueries({ queryKey: ['liveZoneStates'] });
+        void queryClient.invalidateQueries({ queryKey: ['publicActiveCounts'] });
         void queryClient.invalidateQueries({ queryKey: ['sessionHistory'] });
         if (widgetParkRequested) {
           searchParams.delete('widgetAction');
@@ -242,6 +244,8 @@ export function ExplorePage() {
         setActionMsg({ tone: 'info', text: 'Confirmed Leaving. Thank you for updating ParkLink.' });
         void queryClient.invalidateQueries({ queryKey: ['activeSession'] });
         void queryClient.invalidateQueries({ queryKey: ['eligibleZones'] });
+        void queryClient.invalidateQueries({ queryKey: ['liveZoneStates'] });
+        void queryClient.invalidateQueries({ queryKey: ['publicActiveCounts'] });
         void queryClient.invalidateQueries({ queryKey: ['sessionHistory'] });
         if (widgetParkRequested) {
           searchParams.delete('widgetAction');

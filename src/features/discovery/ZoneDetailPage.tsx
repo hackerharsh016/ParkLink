@@ -71,6 +71,8 @@ export function ZoneDetailPage() {
       } else {
         void queryClient.invalidateQueries({ queryKey: ['activeSession'] });
         void queryClient.invalidateQueries({ queryKey: ['eligibleZones'] });
+        void queryClient.invalidateQueries({ queryKey: ['liveZoneStates'] });
+        void queryClient.invalidateQueries({ queryKey: ['publicActiveCounts'] });
         navigate('/session');
       }
     } catch (err) {
@@ -165,6 +167,11 @@ export function ZoneDetailPage() {
             <SquareParking className="h-5 w-5" aria-hidden="true" />
             {STRINGS.actions.markParked}
           </Button>
+          <Link to={`/live?zone=${zone.id}`} className="sm:w-auto w-full">
+            <Button variant="secondary" size="lg" className="w-full">
+              Live Bay View
+            </Button>
+          </Link>
           <a
             href={buildNavigationUrl(zone.centroidLat, zone.centroidLng, zone.name)}
             target="_blank"
