@@ -239,8 +239,9 @@ create or replace function public.hash_qr_token(p_token text)
 returns text
 language sql
 immutable
+set search_path = public, extensions
 as $$
-  select encode(digest(upper(trim(p_token)), 'sha256'), 'hex');
+  select encode(sha256(convert_to(upper(trim(p_token)), 'UTF8')), 'hex');
 $$;
 
 revoke all on function public.hash_qr_token(text) from public, anon, authenticated;
@@ -251,7 +252,7 @@ create or replace function public.resolve_qr_token(p_token text)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_hash text;
@@ -372,7 +373,7 @@ create or replace function public.park_command(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_actor uuid := auth.uid();
@@ -406,11 +407,11 @@ begin
     raise exception 'INVALID_TIMESTAMP: Observed time is older than 24 hours' using errcode = '22023';
   end if;
 
-  -- Deterministic payload fingerprint for idempotency check
-  v_fingerprint := encode(digest(
+  -- Deterministic payload fingerprint for idempotency check (built-in sha256 — no pgcrypto schema dependency)
+  v_fingerprint := encode(sha256(convert_to(
     concat_ws('|', 'park', p_zone_id::text, p_vehicle_id::text, p_vehicle_type::text, p_source::text, date_trunc('second', p_observed_at)::text),
-    'sha256'
-  ), 'hex');
+    'UTF8'
+  )), 'hex');
 
   -- Lock order step 1: check command receipt
   select * into v_existing_receipt
@@ -612,7 +613,7 @@ create or replace function public.leave_command(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_actor uuid := auth.uid();
@@ -640,10 +641,10 @@ begin
     raise exception 'INVALID_TIMESTAMP: Observed time is older than 24 hours' using errcode = '22023';
   end if;
 
-  v_fingerprint := encode(digest(
+  v_fingerprint := encode(sha256(convert_to(
     concat_ws('|', 'leave', p_session_id::text, p_source::text, date_trunc('second', p_observed_at)::text),
-    'sha256'
-  ), 'hex');
+    'UTF8'
+  )), 'hex');
 
   select * into v_existing_receipt
   from public.command_receipts

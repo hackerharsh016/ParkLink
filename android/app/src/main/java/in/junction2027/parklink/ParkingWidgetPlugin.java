@@ -20,7 +20,7 @@ public class ParkingWidgetPlugin extends Plugin {
         String zoneCode = call.getString("zoneCode", "");
         String startedAtLabel = call.getString("startedAtLabel", "");
         String updatedAtLabel = call.getString("updatedAtLabel", "");
-        Long updatedAtMs = call.getLong("updatedAtMs", System.currentTimeMillis());
+        long updatedAtMs = readTimestampMs(call, "updatedAtMs", System.currentTimeMillis());
         String subtitle = call.getString("subtitle", "");
         Integer pendingCount = call.getInt("pendingCount", 0);
 
@@ -30,28 +30,38 @@ public class ParkingWidgetPlugin extends Plugin {
                 zoneCode,
                 startedAtLabel,
                 updatedAtLabel,
-                updatedAtMs != null ? updatedAtMs : System.currentTimeMillis(),
+                updatedAtMs,
                 subtitle,
                 pendingCount != null ? pendingCount : 0
         );
 
-        ParkingWidgetState.save(getContext(), state);
-        ParkingWidgetProvider.updateAllWidgets(getContext());
+        android.content.Context appContext = getContext().getApplicationContext();
+        ParkingWidgetState.save(appContext, state);
+        ParkingWidgetProvider.updateAllWidgets(appContext);
 
         JSObject ret = new JSObject();
         ret.put("updated", true);
-        ret.put("widgetCount", ParkingWidgetProvider.getWidgetCount(getContext()));
+        ret.put("widgetCount", ParkingWidgetProvider.getWidgetCount(appContext));
         call.resolve(ret);
+    }
+
+    private static long readTimestampMs(PluginCall call, String key, long fallback) {
+        Object raw = call.getData().opt(key);
+        if (raw instanceof Number) {
+            return ((Number) raw).longValue();
+        }
+        return fallback;
     }
 
     @PluginMethod
     public void clearState(PluginCall call) {
-        ParkingWidgetState.clear(getContext());
-        ParkingWidgetProvider.updateAllWidgets(getContext());
+        android.content.Context appContext = getContext().getApplicationContext();
+        ParkingWidgetState.clear(appContext);
+        ParkingWidgetProvider.updateAllWidgets(appContext);
 
         JSObject ret = new JSObject();
         ret.put("updated", true);
-        ret.put("widgetCount", ParkingWidgetProvider.getWidgetCount(getContext()));
+        ret.put("widgetCount", ParkingWidgetProvider.getWidgetCount(appContext));
         call.resolve(ret);
     }
 

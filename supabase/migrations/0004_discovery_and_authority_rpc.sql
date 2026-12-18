@@ -12,7 +12,7 @@ returns jsonb
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
   with base as (
     select
@@ -152,7 +152,7 @@ create or replace function public.upsert_zone(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_actor uuid := auth.uid();
@@ -293,7 +293,7 @@ returns jsonb
 language plpgsql
 stable
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 begin
   if not public.is_authority() then
@@ -427,7 +427,7 @@ create or replace function public.generate_qr_token(p_zone_id uuid)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_actor uuid := auth.uid();
