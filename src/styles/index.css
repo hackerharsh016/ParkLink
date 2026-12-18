@@ -1,0 +1,54 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  --pl-primary: #087f76;
+  --pl-primary-hover: #06655e;
+  --pl-primary-soft: #e6f4f2;
+  --pl-ink: #142b2a;
+  --pl-bg: #f5f8f7;
+  --pl-surface: #ffffff;
+  --pl-muted: #526662;
+  --pl-border: #d5e1de;
+  --pl-amber: #946200;
+  --pl-amber-soft: #fef6e4;
+  --pl-red: #b42318;
+  --pl-red-soft: #fdecec;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--pl-bg);
+  color: var(--pl-ink);
+}
+
+/* Accessible focus outline */
+:focus-visible {
+  outline: 2px solid var(--pl-primary);
+  outline-offset: 2px;
+}
+
+/* Safe area padding helpers for Android WebView */
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}
+
+.pt-safe {
+  padding-top: max(env(safe-area-inset-top), 0px);
+}
+
+/* Ensure Leaflet map containers never block sticky bars/modals */
+.leaflet-container {
+  z-index: 1;
+  font-family: inherit;
+}
+
+.min-target {
+  min-height: 48px;
+  min-width: 48px;
+}
