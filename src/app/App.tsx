@@ -13,6 +13,7 @@ import { SessionPage } from '@/features/parking/SessionPage';
 import { ScanQrPage } from '@/features/qr/ScanQrPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { NotificationBridge } from '@/features/notifications/NotificationBridge';
+import { WidgetBridge } from '@/features/widget/WidgetBridge';
 import { AuthorityOverviewPage } from '@/features/authority/OverviewPage';
 import { AuthorityZonesPage } from '@/features/authority/ZonesPage';
 import { AuthorityObservationsPage } from '@/features/authority/ObservationsPage';
@@ -40,6 +41,7 @@ export function App() {
             <IpedeProvider>
               <BrowserRouter>
                 <NotificationBridge />
+                <WidgetBridge />
                 <Routes>
                   {/* Citizen Application */}
                   <Route element={<CitizenLayout />}>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Clock, MapPin, ShieldAlert } from 'lucide-react';
 import { useAuth } from '@/app/AuthContext';
@@ -32,6 +32,8 @@ export function SessionPage() {
   const { machine, stopAssistance, syncServerSession } = useIpede();
   const { refreshQueue } = useOffline();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const widgetLeaveRequested = searchParams.get('widgetAction') === 'leave';
 
   const [nowMs, setNowMs] = useState(Date.now());
   const [busy, setBusy] = useState(false);
@@ -61,6 +63,16 @@ export function SessionPage() {
       syncServerSession(activeQuery.data);
     }
   }, [activeQuery.data, syncServerSession]);
+
+  // Revalidate canonical active session when launched from widget "Leaving"
+  useEffect(() => {
+    if (!widgetLeaveRequested || !configured || !user) return;
+    void activeQuery.refetch();
+    setMsg({
+      tone: 'info',
+      text: 'Opened from Home Screen Widget. Verify your active session and tap Leaving to confirm departure.',
+    });
+  }, [widgetLeaveRequested, configured, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!configured) return <SetupRequiredBanner />;
 
@@ -100,6 +112,10 @@ export function SessionPage() {
         void queryClient.invalidateQueries({ queryKey: ['activeSession'] });
         void queryClient.invalidateQueries({ queryKey: ['sessionHistory'] });
         void queryClient.invalidateQueries({ queryKey: ['eligibleZones'] });
+        if (widgetLeaveRequested) {
+          searchParams.delete('widgetAction');
+          setSearchParams(searchParams, { replace: true });
+        }
       }
     } catch (err) {
       setMsg({ tone: 'error', text: err instanceof Error ? err.message : 'Unable to leave.' });

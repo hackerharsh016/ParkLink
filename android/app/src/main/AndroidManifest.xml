@@ -22,7 +22,28 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Deep links for ParkLink home-screen widget actions (never imply auth/authorization) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="parklink" android:host="widget" />
+            </intent-filter>
+
         </activity>
+
+        <!-- Native Android Home-Screen Parking Widget (SRS v1.1 Amendment A1) -->
+        <receiver
+            android:name=".ParkingWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_brand">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/parking_widget_info" />
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

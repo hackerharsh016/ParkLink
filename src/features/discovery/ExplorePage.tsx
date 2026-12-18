@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Bike,
@@ -32,6 +32,7 @@ import { getRecommendationReason, rankEligibleZones } from '@/domain/fusion';
 import { formatDistance, formatRelativeAge } from '@/domain/geo';
 import { STRINGS } from '@/domain/strings';
 import type { EligibleZone } from '@/domain/types';
+import { locationAdapter } from '@/platform';
 import {
   fetchActiveNotices,
   fetchActiveSession,
@@ -62,6 +63,9 @@ export function ExplorePage() {
   const { refreshQueue } = useOffline();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const widgetParkRequested = searchParams.get('widgetAction') === 'park';
+  const widgetFixAttemptedRef = useRef(false);
 
   const [query, setQuery] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState('');
@@ -69,17 +73,52 @@ export function ExplorePage() {
   const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
   const [searchSessionId, setSearchSessionId] = useState<string | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
+  const [widgetLoc, setWidgetLoc] = useState<{ lat: number; lng: number } | null>(null);
   const [actionMsg, setActionMsg] = useState<{ tone: 'info' | 'error' | 'warning'; text: string } | null>(null);
 
+  const effectiveLat = machine.lastFix?.lat ?? widgetLoc?.lat ?? null;
+  const effectiveLng = machine.lastFix?.lng ?? widgetLoc?.lng ?? null;
+
+  // One-shot foreground geolocation when launched from home-screen widget "Mark Parked"
+  // (never continuous background tracking; gracefully falls back to manual selection on denial)
+  useEffect(() => {
+    if (!widgetParkRequested || !configured || widgetFixAttemptedRef.current) return;
+    widgetFixAttemptedRef.current = true;
+
+    void (async () => {
+      try {
+        const perm = await locationAdapter.requestPermission();
+        if (perm !== 'granted') {
+          setActionMsg({
+            tone: 'warning',
+            text: 'Location permission denied. Select an eligible parking zone manually and tap Mark Parked to confirm.',
+          });
+          return;
+        }
+        const fix = await locationAdapter.getCurrentPosition({ timeoutMs: 8000, enableHighAccuracy: true });
+        setWidgetLoc({ lat: fix.lat, lng: fix.lng });
+        setActionMsg({
+          tone: 'info',
+          text: 'Opened from Home Screen Widget. Nearest eligible zone is highlighted — confirm Mark Parked below.',
+        });
+      } catch {
+        setActionMsg({
+          tone: 'warning',
+          text: 'Unable to fetch current location. Select an eligible zone manually and confirm Mark Parked.',
+        });
+      }
+    })();
+  }, [widgetParkRequested, configured]);
+
   const zonesQuery = useQuery({
-    queryKey: ['eligibleZones', selectedVehicleType, submittedQuery, machine.lastFix?.lat, machine.lastFix?.lng],
+    queryKey: ['eligibleZones', selectedVehicleType, submittedQuery, effectiveLat, effectiveLng],
     enabled: configured,
     queryFn: () =>
       fetchEligibleZones({
         vehicleType: selectedVehicleType,
         query: submittedQuery,
-        lat: machine.lastFix?.lat ?? null,
-        lng: machine.lastFix?.lng ?? null,
+        lat: effectiveLat,
+        lng: effectiveLng,
       }),
     refetchInterval: 60_000, // Refresh freshness labels periodically even without new events
   });
@@ -166,6 +205,10 @@ export function ExplorePage() {
         void queryClient.invalidateQueries({ queryKey: ['activeSession'] });
         void queryClient.invalidateQueries({ queryKey: ['eligibleZones'] });
         void queryClient.invalidateQueries({ queryKey: ['sessionHistory'] });
+        if (widgetParkRequested) {
+          searchParams.delete('widgetAction');
+          setSearchParams(searchParams, { replace: true });
+        }
       }
     } catch (err) {
       setActionMsg({
@@ -200,6 +243,10 @@ export function ExplorePage() {
         void queryClient.invalidateQueries({ queryKey: ['activeSession'] });
         void queryClient.invalidateQueries({ queryKey: ['eligibleZones'] });
         void queryClient.invalidateQueries({ queryKey: ['sessionHistory'] });
+        if (widgetParkRequested) {
+          searchParams.delete('widgetAction');
+          setSearchParams(searchParams, { replace: true });
+        }
       }
     } catch (err) {
       setActionMsg({

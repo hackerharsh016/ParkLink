@@ -59,6 +59,17 @@
 ## 5. Open / Pending User-Supplied Decisions
 
 - Hosted ParkLink Supabase project URL & publishable key (and permission to run migrations/seed there).
-- Physical Android device for hardware validation of 5 s sampling cadence, lock/background lifecycle, camera QR scan, and local notification actions.
+- Physical Android device for hardware validation of 5 s sampling cadence, lock/background lifecycle, camera QR scan, local notification actions, and **home-screen widget cold/warm-start flows**.
 - Optional licensed tile/geocoding provider keys (default uses OSM tile URL configurable via `VITE_MAP_TILE_URL`).
 - Official municipal parking zone boundaries, legal references, and verified capacities for any real field pilot.
+
+---
+
+## 6. Amendment A1 — Native Android Home-Screen Parking Widget (2026-12-19)
+
+- **Scope amendment:** User explicitly amended SRS v1.1 to include a lightweight native Android home-screen parking widget while keeping **all other excluded features** (Bluetooth, negative/visual crowdsourcing, mobile scanners, background GPS, foreground services, native activity recognition, live IoT/CCTV, MQTT, NFC, reservations, payments, enforcement, trained forecasting, iOS) strictly excluded.
+- **Language & API:** Implemented in **Java** (`RemoteViews` + `AppWidgetProvider` + custom Capacitor 7 `ParkingWidgetPlugin`) to match the existing `MainActivity.java` without introducing Kotlin/Compose/Glance build overhead.
+- **Interaction channel only:** Buttons use **immutable `PendingIntent`s** (`FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE`) launching deep links (`parklink://widget/park`, `parklink://widget/leave`, `parklink://widget/open`). Zero duplicated parking logic in Java; zero direct occupancy writes; `source` remains `'manual'` and `channel` remains `'app'` on existing RPCs so no database migration changes are required.
+- **Security & privacy:** `SharedPreferences` (`parklink_widget_state`, `MODE_PRIVATE`) stores only non-sensitive display strings (`status`, `zone_name`, `zone_code`, `started_at_label`, `updated_at_label`, `updated_at_ms`, `subtitle`, `pending_count`). Never stores auth tokens, Supabase keys, service-role keys, session/user UUIDs, or raw GPS coordinates. Deep links never prove authentication or authorization; unauthenticated taps route through `/auth?next=...&widgetAction=...`, and logout clears widget state immediately.
+- **Multi-instance & freshness:** `ParkingWidgetProvider.updateAllWidgets(context)` refreshes all installed widget IDs via `AppWidgetManager.getAppWidgetIds(...)`. Offline queued actions display as `Pending sync` (never completed); cached parked state older than 15 minutes renders as `Stale status — verify`.
+- **No new permissions:** `AndroidManifest.xml` adds only the `parklink://widget` deep-link `<intent-filter>` and `<receiver android:name=".ParkingWidgetProvider">`. Zero background location, Bluetooth, or foreground service permissions added.

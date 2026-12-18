@@ -49,3 +49,35 @@ export interface QrScannerAdapter {
   isNativeSupported(): boolean;
   scanWithNative(): Promise<string | null>;
 }
+
+export type WidgetPresentationStatus =
+  | 'unauthenticated'
+  | 'idle'
+  | 'parked'
+  | 'pending'
+  | 'stale';
+
+/** Strictly non-sensitive presentation payload for the Android home-screen widget. */
+export interface WidgetPresentationState {
+  status: WidgetPresentationStatus;
+  zoneName: string;
+  zoneCode: string;
+  startedAtLabel: string;
+  updatedAtLabel: string;
+  updatedAtMs: number;
+  subtitle: string;
+  pendingCount: number;
+}
+
+export interface WidgetSyncResult {
+  updated: boolean;
+  widgetCount: number;
+}
+
+export interface WidgetAdapter {
+  isSupported(): boolean;
+  syncState(state: WidgetPresentationState): Promise<WidgetSyncResult>;
+  clearState(): Promise<WidgetSyncResult>;
+  getLaunchUrl(): Promise<string | null>;
+  addUrlOpenListener(cb: (url: string) => void): () => void;
+}

@@ -4,4 +4,11 @@
     <string name="title_activity_main">ParkLink</string>
     <string name="package_name">in.junction2027.parklink</string>
     <string name="custom_url_scheme">in.junction2027.parklink</string>
+    <string name="widget_brand">ParkLink</string>
+    <string name="widget_description">Quick access to Mark Parked and Leaving actions and current parking status.</string>
+    <string name="widget_status_default">Sign in required</string>
+    <string name="widget_zone_default">Not signed in</string>
+    <string name="widget_meta_default">Tap to open ParkLink</string>
+    <string name="widget_action_park">Mark Parked</string>
+    <string name="widget_action_leave">Leaving</string>
 </resources>

@@ -1,13 +1,21 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { MapPin } from 'lucide-react';
 import { useAuth } from '@/app/AuthContext';
 import { SetupRequiredBanner } from '@/app/Guards';
 import { Button, Card, DemoBadge, StateBanner } from '@/components/ui';
+import { sanitizeInternalNextPath } from '@/features/widget/deepLinks';
 
 export function AuthPage() {
   const { configured, signIn, signUp } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const nextPath = sanitizeInternalNextPath(searchParams.get('next'));
+  const widgetAction = searchParams.get('widgetAction');
+  const postLoginUrl =
+    widgetAction === 'park' || widgetAction === 'leave'
+      ? `${nextPath}?widgetAction=${widgetAction}`
+      : nextPath;
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -32,7 +40,7 @@ export function AuthPage() {
     try {
       if (mode === 'signin') {
         await signIn(email, password);
-        navigate('/');
+        navigate(postLoginUrl, { replace: true });
       } else {
         await signUp(email, password, displayName);
         setNotice(

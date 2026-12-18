@@ -25,8 +25,10 @@
 | T10 (Unit) | UI-01–02 | Vitest + RTL | `npm run test:unit` | Prominent mock label; zero `fetch()` calls on mock wizard submit | Passed in `src/features/iot-demo/__tests__/IotDemoPage.test.tsx` (1/1) | **PASS** | Verified |
 | T10 & Smoke (E2E) | UI-01–02, §2 | Playwright (Desktop + Mobile Chrome) | `npm run test:e2e` | Setup banner visible (no fake backend fallback); IoT demo makes 0 external/device requests | **4/4 passed** (`desktop-chrome` & `mobile-chrome`); preview process stopped cleanly after run | **PASS** | Playwright Chromium `v1260` installed |
 | DB Integration & RLS | T02/T04/T07/T09 | Node + `pg` | `npm run test:db` | Migrations, seed, RLS citizen isolation, role escalation block, 7-step fusion SQL | Cleanly exited reporting `TEST_DATABASE_URL is not set` | **BLOCKED** | Provide disposable local/hosted PostGIS DB URL |
-| Android Debug APK | Delivery | JDK 21 + Gradle 8.11.1 + SDK 35 | `node scripts/build-android.mjs` | Reproducible debug APK | `BUILD SUCCESSFUL in 4m 45s` (195 tasks executed) | **PASS** | `android/app/build/outputs/apk/debug/app-debug.apk` (5,197,758 bytes) |
-| T03 / T04 / T05 / T06 (Device) | FR-05,08–10,14–16 | Physical Android | `adb devices` | Hardware QR scan, notification actions, lock/background lifecycle, 5s intervals | No Android device attached | **BLOCKED** | Execute manual checklist below |
+| Android Debug APK | Delivery | JDK 21 + Gradle 8.11.1 + SDK 35 | `node scripts/build-android.mjs` | Reproducible debug APK including native widget | `BUILD SUCCESSFUL in 55s` (37 executed, 158 up-to-date) | **PASS** | `android/app/build/outputs/apk/debug/app-debug.apk` (rebuilt with `ParkingWidgetProvider`, `ParkingWidgetPlugin`, `widget_parking.xml`) |
+| Widget Deep Links & State (Unit) | FR-05a (A1) | Vitest (jsdom) | `npm run test:unit` | Parse `park`/`leave`/`open`, reject invalid URLs/open redirects, dedup repeats, strip secrets/UUIDs/GPS, `pending`/`stale`/`unauthenticated` states | Passed in `src/features/widget/__tests__/deepLinks.test.ts` (11/11) | **PASS** | 38/38 total unit tests passed (7/7 files) |
+| Widget Bridge (Integration) | FR-05a (A1) | Vitest + RTL | `npm run test:unit` | Cold start (`getLaunchUrl`), warm start (`appUrlOpen`), auth redirect, duplicate suppression, offline `pending`, logout `clearState()` | Passed in `src/features/widget/__tests__/WidgetBridge.test.tsx` (4/4) | **PASS** | Verified |
+| T03 / T04 / T05 / T06 / Widget (Device) | FR-05,05a,08–10,14–16 | Physical Android | `adb devices` | Hardware QR scan, notification actions, lock/background lifecycle, 5s intervals, home-screen widget cold/warm start & multi-instance sync | No Android device attached | **BLOCKED** | Execute manual checklist below |
 | T11 Performance | NFR-05 | 20-client load | Not run | p95 search ≤2s, propagation ≤5s | Requires live ParkLink Supabase backend | **BLOCKED** | Run once Supabase project is linked |
 
 > **Note on Vitest Sandbox Output:** Inside the restricted Windows sandbox, Vitest prints a non-fatal `EPERM` probe when searching above the repo root (`C:\Projects\package.json`) and exits 1 despite all **5 test files / 23 tests passing** cleanly. Re-running outside the sandbox yields exit code 0.
@@ -44,3 +46,10 @@
 - [ ] Verify local notification permission prompt & denial fallback
 - [ ] Verify notification Parked/Leaving action in foreground, background, and cold start
 - [ ] Verify airplane mode queues UUID command (`Pending sync`) and syncs on reconnect
+- [ ] Add two instances of the **ParkLink** home-screen widget; verify both show `Sign in required` when logged out
+- [ ] Tap **Mark Parked** on the widget while signed out → opens `/auth?next=%2F&widgetAction=park` and continues after sign-in
+- [ ] Tap **Mark Parked** from **warm start** (app backgrounded) and **cold start** (app force-stopped) → triggers one-shot foreground GPS & explicit confirmation (manual fallback on denied permission)
+- [ ] Verify both widget instances update simultaneously with zone name and start time after confirmed Park
+- [ ] Tap **Leaving** from warm start and cold start → opens `/session?widgetAction=leave`, restores active session, confirms exit, updates all widgets
+- [ ] Verify offline queued command displays `Pending sync` on widgets (never completed)
+- [ ] Verify signing out immediately clears zone name and displays `Sign in required` on all widgets

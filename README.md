@@ -17,9 +17,28 @@ ParkLink addresses **Hidden Parking in Nagpur's Side Lanes** (Sitabuldi, Dharamp
 - **Backend (`supabase/`):** PostgreSQL + PostGIS, Row Level Security (deny by default), SHA-256 hashed QR tokens, atomic SQL RPC Parking Data Fusion Engine (`park_command`, `leave_command`, `record_snapshot`, `recompute_zone_state`), append-only `audit_log`, Realtime publication (`zone_state`, `notices`).
 - **Offline Queue (`src/services/offlineQueue.ts`):** Durable IndexedDB queue isolated per `userId`, preserving UUID and `observedAt`, ordering `park` before `leave`.
 
-### Strictly Excluded from SRS v1.1
+### Strictly Excluded from SRS v1.1 (Amendment A1)
 
-No Vehicle Bluetooth detection, negative crowdsourcing, opportunistic visual crowdsourcing, image/object detection (YOLO/OpenCV), mobile parking scanners, live CCTV/Wi-Fi camera integration, MQTT infrastructure, physical IoT telemetry, native Android home-screen widgets, continuous background GPS tracking, native foreground services, native activity recognition, NFC, reservations, payments, enforcement, trained forecasting models, or iOS builds.
+No Vehicle Bluetooth detection, negative crowdsourcing, opportunistic visual crowdsourcing, image/object detection (YOLO/OpenCV), mobile parking scanners, live CCTV/Wi-Fi camera integration, MQTT infrastructure, physical IoT telemetry, continuous background GPS tracking, native foreground services, native activity recognition, NFC, reservations, payments, enforcement, trained forecasting models, or iOS builds.
+
+### Native Android Home-Screen Widget (SRS v1.1 Amendment A1)
+
+A lightweight Java `AppWidgetProvider` + `RemoteViews` home-screen widget provides quick access to **Mark Parked**, **Leaving**, current parking status, zone name, start/updated time, and `Pending sync` / `Stale` / `Sign in required` states:
+
+- **Deep links (immutable `PendingIntent`s):** `parklink://widget/park`, `parklink://widget/leave`, `parklink://widget/open` handled in React by `WidgetBridge` (`App.getLaunchUrl()` for cold start and `appUrlOpen` for warm start).
+- **Custom Capacitor plugin:** `ParkingWidget` (`syncState`, `clearState`, `getState`) stores **only non-sensitive presentation strings** in private Android `SharedPreferences` and refreshes **all installed widget instances** on confirmed session changes and logout.
+- **No duplicated logic / no secrets:** Deep links never prove auth/authorization and never mutate occupancy directly. Unauthenticated taps redirect to `/auth` preserving the intended action; `Mark Parked` performs one-shot foreground geolocation (manual fallback if denied) and requires explicit confirmation; `Leaving` restores and validates the active session before confirming departure.
+
+**Installing & Testing the Widget on Android:**
+1. Build and install the debug APK: `npm run android:build`, then `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`.
+2. Long-press the Android home screen → **Widgets** → **ParkLink** → drag one or more widget instances onto the home screen.
+3. Verify unauthenticated state (`Sign in required`), tap **Mark Parked** to confirm sign-in redirect, sign in, and confirm all widget instances update.
+4. Test **warm start** (app in background) and **cold start** (swipe app away / force stop) for both **Mark Parked** and **Leaving**.
+5. Test offline mode (shows `Pending sync`, never completed), logout (clears zone name immediately to `Sign in required`), and deep links via ADB:
+   ```bash
+   adb shell am start -W -a android.intent.action.VIEW -d "parklink://widget/park" in.junction2027.parklink
+   adb shell am start -W -a android.intent.action.VIEW -d "parklink://widget/leave" in.junction2027.parklink
+   ```
 
 ---
 

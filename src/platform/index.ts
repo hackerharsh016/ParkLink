@@ -24,7 +24,13 @@ export type {
   PermissionStateLabel,
   PersistenceAdapter,
   QrScannerAdapter,
+  WidgetAdapter,
+  WidgetPresentationState,
+  WidgetPresentationStatus,
+  WidgetSyncResult,
 } from './types';
+
+export { widgetAdapter } from './widgetPlugin';
 
 export const isNativePlatform = (): boolean => Capacitor.isNativePlatform();
 
