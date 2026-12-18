@@ -10,7 +10,9 @@ export function AuthPage() {
   const { configured, signIn, signUp } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const nextPath = sanitizeInternalNextPath(searchParams.get('next'));
+  const rawNext = searchParams.get('next');
+  const hasExplicitNext = Boolean(rawNext);
+  const nextPath = sanitizeInternalNextPath(rawNext);
   const widgetAction = searchParams.get('widgetAction');
   const postLoginUrl =
     widgetAction === 'park' || widgetAction === 'leave'
@@ -39,8 +41,15 @@ export function AuthPage() {
     setSubmitting(true);
     try {
       if (mode === 'signin') {
-        await signIn(email, password);
-        navigate(postLoginUrl, { replace: true });
+        const loadedProfile = await signIn(email, password);
+        const isAuthRole =
+          loadedProfile?.role === 'operator' || loadedProfile?.role === 'admin';
+        // Land operators/admins directly in the Authority Portal unless redirected from a widget/deep link
+        if (isAuthRole && !hasExplicitNext && !widgetAction) {
+          navigate('/authority', { replace: true });
+        } else {
+          navigate(postLoginUrl, { replace: true });
+        }
       } else {
         await signUp(email, password, displayName);
         setNotice(

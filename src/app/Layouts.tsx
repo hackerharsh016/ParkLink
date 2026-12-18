@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   Car,
   ClipboardList,
@@ -20,8 +20,24 @@ import { DemoBadge, StateBanner } from '@/components/ui';
 import { STRINGS } from '@/domain/strings';
 
 export function CitizenLayout() {
-  const { isAuthority, user } = useAuth();
+  const { isAuthority, loading, profileLoading, user } = useAuth();
   const { online, pendingItems, syncing, triggerSync } = useOffline();
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const explicitCitizenView =
+    params.get('view') === 'citizen' || params.has('widgetAction');
+
+  // If an operator/admin lands on the bare root `/`, take them straight to the Authority Portal
+  // unless they explicitly chose "Switch to Citizen View" (`?view=citizen`) or arrived via a widget action.
+  if (
+    !loading &&
+    !profileLoading &&
+    isAuthority &&
+    location.pathname === '/' &&
+    !explicitCitizenView
+  ) {
+    return <Navigate to="/authority" replace />;
+  }
 
   const navItems = [
     { to: '/', label: 'Explore', icon: Compass, end: true },
@@ -173,7 +189,7 @@ export function AuthorityLayout() {
 
         <div className="mt-auto p-3 border-t border-[#D5E1DE] hidden lg:flex flex-col gap-2">
           <Link
-            to="/"
+            to="/?view=citizen"
             className="text-xs font-semibold text-[#087F76] hover:underline"
           >
             ← Switch to Citizen View
@@ -188,18 +204,33 @@ export function AuthorityLayout() {
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="bg-white border-b border-[#D5E1DE] px-6 py-3 flex items-center justify-between gap-4">
+        <header className="bg-white border-b border-[#D5E1DE] px-4 md:px-6 py-3 flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2 flex-wrap">
             <DemoBadge />
             <span className="text-xs text-[#526662]">
               Sitabuldi • Dharampeth • Sadar (Demonstration Baseline)
             </span>
           </div>
-          {!online ? (
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B42318]">
-              <WifiOff className="h-3.5 w-3.5" aria-hidden="true" /> Offline
-            </span>
-          ) : null}
+          <div className="flex items-center gap-3">
+            {!online ? (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B42318]">
+                <WifiOff className="h-3.5 w-3.5" aria-hidden="true" /> Offline
+              </span>
+            ) : null}
+            <Link
+              to="/?view=citizen"
+              className="lg:hidden text-xs font-semibold text-[#087F76] hover:underline whitespace-nowrap"
+            >
+              Citizen View
+            </Link>
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="lg:hidden text-xs font-medium text-[#526662] hover:text-[#B42318] cursor-pointer whitespace-nowrap"
+            >
+              Sign out
+            </button>
+          </div>
         </header>
 
         <main className="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto">

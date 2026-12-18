@@ -1,4 +1,4 @@
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import { Button, Card, LoadingState } from '@/components/ui';
 
@@ -29,7 +29,8 @@ export function SetupRequiredBanner() {
 }
 
 export function RequireAuthority() {
-  const { configured, loading, user, isAuthority } = useAuth();
+  const { configured, loading, profileLoading, user, isAuthority } = useAuth();
+  const navigate = useNavigate();
 
   if (!configured) {
     return (
@@ -41,7 +42,9 @@ export function RequireAuthority() {
     );
   }
 
-  if (loading) return <LoadingState label="Checking authority permissions..." />;
+  if (loading || (user && profileLoading)) {
+    return <LoadingState label="Checking authority permissions..." />;
+  }
   if (!user) return <Navigate to="/auth" replace />;
 
   if (!isAuthority) {
@@ -53,7 +56,7 @@ export function RequireAuthority() {
             The Authority Portal requires an <strong>operator</strong> or <strong>admin</strong> role
             assigned by the backend. Citizens cannot access authority tools or self-assign roles.
           </p>
-          <Button onClick={() => (window.location.href = '/')}>Return to Citizen View</Button>
+          <Button onClick={() => navigate('/', { replace: true })}>Return to Citizen View</Button>
         </Card>
       </div>
     );

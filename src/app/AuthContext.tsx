@@ -19,6 +19,7 @@ import { getSupabaseClient } from '@/services/supabase';
 interface AuthContextValue {
   configured: boolean;
   loading: boolean;
+  profileLoading: boolean;
   session: Session | null;
   user: User | null;
   profile: Profile | null;
@@ -27,7 +28,7 @@ interface AuthContextValue {
   setSelectedVehicleType: (type: VehicleType) => void;
   isAuthority: boolean;
   isAdmin: boolean;
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<Profile | null>;
   signUp: (email: string, password: string, displayName: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -39,6 +40,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const configured = isSupabaseConfigured();
   const [loading, setLoading] = useState(configured);
+  const [profileLoading, setProfileLoading] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -60,14 +62,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const loadAccountData = useCallback(async () => {
-    if (!configured) return;
+  const loadAccountData = useCallback(async (): Promise<Profile | null> => {
+    if (!configured) return null;
+    setProfileLoading(true);
     try {
       const [p, v] = await Promise.all([fetchMyProfile(), fetchMyVehicles()]);
       setProfile(p);
       setVehicles(v);
+      return p;
     } catch (err) {
       console.error('[ParkLink Auth] Failed to load profile/vehicles:', err);
+      return null;
+    } finally {
+      setProfileLoading(false);
     }
   }, [configured]);
 
@@ -109,12 +116,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [configured, loadAccountData]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    const sb = getSupabaseClient();
-    if (!sb) throw new Error('Supabase is not configured.');
-    const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
-    if (error) throw new Error(error.message);
-  }, []);
+  const signIn = useCallback(
+    async (email: string, password: string): Promise<Profile | null> => {
+      const sb = getSupabaseClient();
+      if (!sb) throw new Error('Supabase is not configured.');
+      const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) throw new Error(error.message);
+      return await loadAccountData();
+    },
+    [loadAccountData]
+  );
 
   const signUp = useCallback(async (email: string, password: string, displayName: string) => {
     const sb = getSupabaseClient();
@@ -150,6 +161,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [session?.user, vehicles]
   );
 
+  const refreshProfile = useCallback(async () => {
+    await loadAccountData();
+  }, [loadAccountData]);
+
   const role = profile?.role ?? 'citizen';
 
   return (
@@ -157,6 +172,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         configured,
         loading,
+        profileLoading,
         session,
         user: session?.user ?? null,
         profile,
@@ -168,7 +184,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signIn,
         signUp,
         signOut,
-        refreshProfile: loadAccountData,
+        refreshProfile,
         getOrCreateVehicle,
       }}
     >
