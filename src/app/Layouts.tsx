@@ -19,6 +19,7 @@ import { useAuth } from './AuthContext';
 import { useOffline } from './OfflineContext';
 import { DemoBadge, StateBanner } from '@/components/ui';
 import { STRINGS } from '@/domain/strings';
+import { WidgetInstallTip } from '@/features/widget/WidgetInstallTip';
 
 export function CitizenLayout() {
   const { isAuthority, loading, profileLoading, user } = useAuth();
@@ -80,6 +81,7 @@ export function CitizenLayout() {
       </header>
 
       <div className="max-w-5xl w-full mx-auto px-4 pt-3 space-y-2">
+        <WidgetInstallTip />
         {!online ? (
           <StateBanner
             tone="offline"
